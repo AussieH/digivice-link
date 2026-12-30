@@ -13,7 +13,7 @@ Digivice Link scans a real Digimon virtual pet through a **D-Com** or **A-Com** 
 
 122 of the DM20's 134 battle-ready Digimon exist in Digimobs. For the other 12, the mod tells you and changes nothing.
 
-Not supported: the original Pendulum (it doesn't say which Digimon it has), the Pendulum Ver.20th and Pendulum Z (no published data format), the Pendulum Color (it needs newer D-Com firmware), the 1999 Digivice, D-3 and D-Ark (no published data format), and the Digital Monster Color (it needs newer D-Com firmware).
+Not supported: the original Pendulum (it doesn't say which Digimon it has), the Pendulum Ver.20th and Pendulum Z (they can only be recorded so far, see below), the Pendulum Color (it needs newer D-Com firmware), the 1999 Digivice, D-3 and D-Ark (no published data format), and the Digital Monster Color (it needs newer D-Com firmware).
 
 ## Before you connect a V-Pet
 
@@ -58,6 +58,8 @@ build/install/digivice-link-scanner/bin/digivice-link-scanner ports
 ```
 
 `check COM5`, `scan COM5 dm20` and `decode` work as the built-in help describes. Use `sim:Greymon` in place of a port to try it without hardware.
+
+`listen COM5 pen20` (or `penz`) records what a Pendulum Ver.20th or Pendulum Z sends, without ever answering it. A V-Pet waits for an answer after its first word, so this can show the Pendulum's version but not its Digimon. Add `--note="Greymon, power 91"` to save a note beside the recording. Recordings go in a `captures` folder where you run it.
 
 ## Building the mod
 

@@ -52,8 +52,18 @@ public final class EmulatedComLink implements ComLink {
             say(0, "D-Com detected");
         } else if (line.startsWith("V2-")) {
             battle(line);
+        } else if (line.equals("V0")) {
+            overhear();
         } else {
             say(0, "(paused)");
+        }
+    }
+
+    /** Listen-only: nothing answers the V-Pet, so it never gets past its first word. */
+    private void overhear() {
+        for (int i = 1; i <= 25; i++) {
+            say(battleDelayMillis * i, fault == Fault.SILENT ? "t"
+                    : fault == Fault.LOOSE && i <= 2 ? "t:-1 " : String.format("r:%04X t", words[0]));
         }
     }
 

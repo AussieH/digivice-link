@@ -115,8 +115,23 @@ It is a separate add-on that uses Digimobs at run time. It ships no Digimobs cod
 ## Pendulums (not supported yet)
 
 - **Original (1998)**: sends fixed values in battle whatever the Digimon is, so a scan cannot identify it.
-- **Ver.20th and Pendulum Z**: use the same `V` signal as the DM20, so a D-Com can talk to them, but no published layout was found.
-  Captures from a real one are needed, a few Digimon with known power each.
+- **Ver.20th and Pendulum Z**: use the same `V` signal as the DM20, but their own layouts. Two other projects describe them;
+  neither has been checked against a real Pendulum here. Bit positions, low bit 0, every word ending in `E`:
+  - **Ver.20th**, 10 words, digits sum to 12 (mod 16): word 1 version = bits 4-7 (6 Silver Black, 7 Silver Blue, 8 Dukemon Color,
+    9 Beelzebumon Color); word 2 attribute = bits 4-5, index = bits 6-13; word 5 power = bits 4-11; word 6 copy = bits 14-15.
+    The three published battle codes on Humulos fit: words `388E`, `2D4E` and `2A8E` give indexes 226, 181 and 170, which are
+    Alphamon, Terriermon and Agumon Hakase in dmcomm's attack-data list, matching what each code is for.
+  - **Pendulum Z**, 6 words, digits sum to 8 (mod 16): word 1 version = bits 4-7 (6 Nature Spirits to 11 Virus Busters);
+    word 2 attribute = bits 4-5, index = bits 6-12, stage = bits 13-15; word 5 power = bits 4-11. Versions 6-8 and 9-11 use different lists.
+  - **Who speaks first**: omnipet says a real Ver.20th never opens and needs a `V1` code, while vbhelper waits for it with `V2`.
+    Both wait for a Pendulum Z.
+  - vbhelper also reports that a Pendulum only gives its Digimon to a reply with its own version, and that a reply with a wrong
+    checksum makes it show an error instead of fighting. Both unconfirmed.
+  Sources: https://github.com/sundeth/omnipet (CC BY-NC, so facts only and no code),
+  https://github.com/caiocerqueira023-svg/vbhelper (MIT), https://humulos.com/digimon/pen20/digirom/ , https://github.com/dmcomm/attack-data
+- **Recorder**: `listen COMx pen20|penz` sends `V0`, DMComm's listen-only mode, so nothing ever answers the Pendulum. In the
+  firmware that hears one word and then silence, because the V-Pet waits for an answer. It gives the version, and shows whether a
+  Ver.20th opens at all. Reading the Digimon needs a scan that answers, as the DM20 scan does.
 - **Pendulum Color**: `C` signal like the Digital Monster Color, second word `4470`. Published Jogress codes carry version, Digimon
   index, attribute and stage. A battle message was not found, and a Jogress changes the V-Pet, so scans must not use it.
   Sources: https://github.com/ultramcu/acom-digimon , https://dmcomm.github.io/

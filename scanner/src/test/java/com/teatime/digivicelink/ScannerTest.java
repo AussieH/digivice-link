@@ -202,6 +202,46 @@ class ScannerTest {
         assertFalse(new ComUnit(new EmulatedComLink(w, EmulatedComLink.Fault.STRANGER, 0), s -> {}).identify());
     }
 
+    static List<ComLine> listen(EmulatedComLink.Fault fault, List<String> sent) throws Exception {
+        ComLink unit = new EmulatedComLink(new int[] {0x006E, 0x388E}, fault, 20);
+        ComLink com = new ComLink() {
+            @Override public void send(String line) throws java.io.IOException { sent.add(line); unit.send(line); }
+            @Override public String readLine(long timeout) throws java.io.IOException { return unit.readLine(timeout); }
+            @Override public void close() {}
+        };
+        return new ComUnit(com, s -> {}).listen(3, 400);
+    }
+
+    @Test void listeningNeverAnswersTheVPet() throws Exception {
+        List<String> sent = new ArrayList<>();
+        List<ComLine> heard = listen(EmulatedComLink.Fault.NONE, sent);
+        assertEquals(List.of("V0", "p"), sent, "V0 is the only code that cannot answer");
+        assertEquals(3, heard.size());
+        for (ComLine c : heard) {
+            assertEquals(List.of(0x006E), c.received());
+            assertTrue(c.sent().isEmpty());
+        }
+    }
+
+    @Test void listeningTellsSilenceFromBadContact() throws Exception {
+        assertTrue(listen(EmulatedComLink.Fault.SILENT, new ArrayList<>()).isEmpty());
+        List<ComLine> loose = listen(EmulatedComLink.Fault.LOOSE, new ArrayList<>());
+        assertTrue(loose.get(0).brokenOff());
+        assertTrue(loose.get(0).received().isEmpty());
+        assertEquals(List.of(0x006E), loose.get(loose.size() - 1).received());
+    }
+
+    /** First words of published codes (Humulos). */
+    @Test void firstWordGivesThePendulumVersion() {
+        assertEquals("Silver Black", Pendulum.PEN20.version(0x006E));
+        assertEquals("Dukemon Color", Pendulum.PEN20.version(0x008E));
+        assertEquals("Nature Spirits", Pendulum.PENZ.version(0x836E));
+        assertEquals("Virus Busters", Pendulum.PENZ.version(0x83BE));
+        assertNull(Pendulum.PEN20.version(0x00AE), "version 10 is only a Pendulum Z");
+        assertNull(Pendulum.PENZ.version(0x0F08), "a DM20 starts with its tamer name");
+        assertNull(Pendulum.PENZ.version(0x835E));
+    }
+
     @Test void digimobsMapCoversTheVPets() {
         assertEquals("greymon", DigimobsSpecies.idFor(Digimon.find("Greymon")));
         assertEquals("metalgreymonvirus", DigimobsSpecies.idFor(Digimon.byIndex(11)), "the Ver.1 one is the Virus kind");

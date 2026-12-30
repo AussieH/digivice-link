@@ -84,6 +84,32 @@ public final class ComUnit {
         }
     }
 
+    /**
+     * Records what a V-Pet sends, without ever answering it. The V-Pet waits for an answer after its first word, so one
+     * word is normally all there is. Stops after {@code enough} words or when the time is up.
+     */
+    public List<ComLine> listen(int enough, long timeoutMillis) throws IOException {
+        drain();
+        link.send("V0"); // "0" is DMComm's listen-only mode
+        List<ComLine> heard = new ArrayList<>();
+        int words = 0;
+        long end = System.nanoTime() + timeoutMillis * 1_000_000L;
+        try {
+            for (long left; words < enough && (left = millisLeft(end)) > 0; ) {
+                String line = link.readLine(left);
+                if (line == null) break;
+                ComLine c = ComLine.parse(line);
+                if (c == null || c.received().isEmpty() && !c.brokenOff()) continue; // a bare "t" is silence
+                log.accept(c.text());
+                heard.add(c);
+                words += c.received().size();
+            }
+            return heard;
+        } finally {
+            link.send("p");
+        }
+    }
+
     private void drain() throws IOException {
         for (int i = 0; i < 200 && link.readLine(20) != null; i++) { }
     }
