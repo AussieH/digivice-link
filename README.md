@@ -1,0 +1,79 @@
+# Digivice Link
+
+Digivice Link scans a real Digimon virtual pet through a **D-Com** or **A-Com** and brings its Digimon into Minecraft as your partner in the [Digimobs](https://modrinth.com/mod/digimobs) mod. Scan the toy again later, and the same partner changes to match it.
+
+> **Early days.** Everything here has been tested with an *emulated* D-Com and toy, including in a real game. It has **not** been tested with real hardware yet, so expect surprises.
+
+## What works
+
+| Toy | What a scan reads |
+|---|---|
+| Digital Monster Ver.20th (DM20) | Digimon, attribute, power, tamer name |
+| Original V-Pet (1997 style) | Digimon, effort hearts |
+
+122 of the DM20's 134 battle-ready Digimon exist in Digimobs. For the other 12, the mod tells you and changes nothing.
+
+Not supported: the original Pendulum (it doesn't say which Digimon it has), the 1999 Digivice, D-3 and D-Ark (no published data format), and the Digital Monster Color (it needs newer D-Com firmware).
+
+## Before you connect a toy
+
+Some D-Coms put out **too much voltage and can damage a toy**. Always run the voltage check first, with **no toy attached**. The mod won't scan a real toy until its port has passed.
+
+A scan is a real battle from the toy's point of view, so the toy may count a win or a loss.
+
+## The Minecraft mod
+
+You need Minecraft 1.20.1, Forge 47 and Digimobs 2.5 or newer. Digivice Link goes in the `mods` folder on **both** the client and the server.
+
+| Command | What it does |
+|---|---|
+| `/digivicescan check <port>` | Voltage check, with no toy attached |
+| `/digivicescan toy <port> dm20` | Scans a toy (`dm20` or `original`) |
+| `/digivicescan emulate dm20 Greymon 90` | Scans a pretend toy, here with power 90 |
+| `/digivicelink link` | Ties your last scanned toy to your nearest Digimon |
+| `/digivicelink forget` | Unlinks that toy; you keep the Digimon |
+
+- The first scan creates a partner. Later scans change that partner's species and keep its nickname, bond and items. Its Digimobs evolution tree is replaced by the new species' tree.
+- The toy's power (or effort hearts) sets the partner's level, within the levels Digimobs uses for that stage. A scan never lowers a level.
+- A toy is recognized by its type and tamer name, so two DM20s with the same tamer name count as one.
+
+World settings are in `serverconfig/digivicelink-server.toml`:
+
+| Setting | Default | |
+|---|---|---|
+| `allowEmulatedScans` | `false` | Accept pretend toys. For testing: it gives any player any Digimon |
+| `powerSetsLevel` | `true` | Raise partners to the level their toy's power is worth |
+| `scanCooldownSeconds` | `10` | Wait between scans |
+
+The server trusts the client's scan, so a player with a modified client could fake one.
+
+## The command-line scanner
+
+It reads toys without Minecraft. You need Java 17 or newer:
+
+```
+cd scanner
+./gradlew installDist
+build/install/digivice-link-scanner/bin/digivice-link-scanner ports
+```
+
+`check COM5`, `scan COM5 dm20` and `decode` work as the built-in help describes. Use `sim:Greymon` in place of a port to try it without hardware.
+
+## Building the mod
+
+You need a Java 17 JDK:
+
+```
+cd mod
+./gradlew build
+```
+
+The jar ends up in `mod/build/libs`. For `runClient`, put your own copy of `digimobs-2.5.6.jar` in `mod/libs`; it isn't included here.
+
+How it works, and what is known about the toys and Digimobs, is in [DESIGN.md](DESIGN.md).
+
+## Credits and license
+
+MIT; see [LICENSE](LICENSE). It builds on the work of the [DMComm project](https://dmcomm.github.io/); see [THIRD-PARTY.md](THIRD-PARTY.md).
+
+This is an unofficial fan project. It isn't affiliated with or endorsed by Bandai, Toei Animation, Mojang, Microsoft or the Digimobs team. Digimon and related names belong to their owners. No Digimobs code, models, textures or sounds are included.

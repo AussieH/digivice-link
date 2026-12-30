@@ -1,0 +1,31 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "MIT"
+
+[[mods]]
+modId = "digivicelink"
+version = "${version}"
+displayName = "Digivice Link"
+authors = "TeaTime"
+description = '''Scans a real Digimon toy through a D-Com or A-Com and brings its Digimon into Digimobs. Unofficial add-on; needs Digimobs.'''
+
+[[dependencies.digivicelink]]
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.digivicelink]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,1.20.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.digivicelink]]
+modId = "digimobs"
+mandatory = true
+versionRange = "[2.5,)"
+ordering = "AFTER"
+side = "BOTH"

@@ -1,0 +1,5 @@
+# Local only: test box scripts, built files, and real toy scans.
+lab/
+dist/
+captures/
+build.log

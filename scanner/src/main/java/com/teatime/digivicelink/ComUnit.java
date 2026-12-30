@@ -1,0 +1,94 @@
+package com.teatime.digivicelink;
+
+import com.teatime.digivicelink.ScanResult.Status;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+/** Runs the voltage test and scans on a DMComm unit (D-Com or A-Com). */
+public final class ComUnit {
+    public record VoltageCheck(boolean safe, String summary, List<String> lines) {}
+
+    private final ComLink link;
+    private final Consumer<String> log;
+
+    public ComUnit(ComLink link, Consumer<String> log) {
+        this.link = link;
+        this.log = log;
+    }
+
+    /** Asks for the firmware's build details. Old firmware has none, but still echoes the command as "got 1 bytes: i". */
+    public boolean identify() throws IOException {
+        for (String line; (line = link.readLine(200)) != null; ) log.accept(line);
+        link.send("i");
+        boolean found = false;
+        for (String line; (line = link.readLine(1500)) != null; ) {
+            log.accept(line);
+            found |= line.toLowerCase().contains("dmcomm") || line.startsWith("got 1 bytes: i");
+        }
+        return found;
+    }
+
+    /** Call before anything else: only the harmless "i" query is ever sent to a device that is not a com unit. */
+    public void requireDmComm() throws IOException {
+        if (!identify()) {
+            throw new IOException("This device did not answer like a D-Com or A-Com, so nothing else was sent to it.");
+        }
+    }
+
+    /** Run with no toy attached. Anything other than a clean, recognised circuit counts as unsafe. */
+    public VoltageCheck checkVoltage() throws IOException {
+        drain();
+        link.send("t");
+        List<String> lines = new ArrayList<>();
+        boolean warning = false;
+        long end = System.nanoTime() + 5_000_000_000L;
+        for (long left; (left = millisLeft(end)) > 0; ) {
+            String line = link.readLine(left);
+            if (line == null) break;
+            log.accept(line);
+            lines.add(line);
+            warning |= line.contains("WARNING");
+            if (line.contains("detected")) {
+                return new VoltageCheck(!warning,
+                        warning ? "Output voltage is too high. Do not connect a toy." : line.strip(), lines);
+            }
+            if (line.contains("not recognised")) {
+                return new VoltageCheck(false, "Circuit not recognised. Do not connect a toy.", lines);
+            }
+        }
+        return new VoltageCheck(false, "No answer to the voltage test. Is this a D-Com or A-Com?", lines);
+    }
+
+    /** Waits for the toy to start a battle. Keeps trying after a bad read until the time is up. */
+    public ScanResult scan(Toy toy, long timeoutMillis) throws IOException {
+        drain();
+        link.send(toy.code);
+        ScanResult last = ScanResult.failed(Status.INCOMPLETE, toy, "The toy sent nothing.");
+        long end = System.nanoTime() + timeoutMillis * 1_000_000L;
+        try {
+            for (long left; (left = millisLeft(end)) > 0; ) {
+                String line = link.readLine(left);
+                if (line == null) break;
+                ComLine exchange = ComLine.parse(line);
+                if (exchange == null || exchange.received().isEmpty()) continue;
+                log.accept(exchange.text());
+                last = VPetDecoder.decode(toy, exchange.received());
+                if (last.ok() || last.status() == Status.UNSUPPORTED) return last;
+                log.accept("  " + last.message());
+            }
+            return last;
+        } finally {
+            link.send("p"); // any other letter pauses DMComm, so it stops answering the toy
+        }
+    }
+
+    private void drain() throws IOException {
+        for (int i = 0; i < 200 && link.readLine(20) != null; i++) { }
+    }
+
+    private static long millisLeft(long end) {
+        return (end - System.nanoTime()) / 1_000_000L;
+    }
+}

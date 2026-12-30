@@ -1,0 +1,63 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.123'
+}
+
+version = '0.2.0'
+group = 'com.teatime.digivicelink'
+base { archivesName = 'digivicelink-forge-1.20.1' }
+
+tasks.withType(JavaCompile).configureEach { options.encoding = "UTF-8"; options.release = 17 }
+
+repositories {
+    mavenCentral()
+    flatDir { dirs 'libs' }
+}
+
+sourceSets {
+    main {
+        // The scanner's classes are used as they are; only its command line is left out.
+        java {
+            srcDir '../scanner/src/main/java'
+            exclude 'com/teatime/digivicelink/Main.java'
+        }
+        resources.srcDir '../scanner/src/main/resources'
+    }
+    // Drives a dev client from a script. Never part of the released jar.
+    pilot {
+        compileClasspath += main.output
+        runtimeClasspath += main.output
+    }
+}
+
+legacyForge {
+    version = '1.20.1-47.4.10'
+    addModdingDependenciesTo(sourceSets.pilot)
+    mods {
+        digivicelink { sourceSet sourceSets.main }
+        digivicelinkpilot { sourceSet sourceSets.pilot }
+    }
+    runs {
+        client {
+            client()
+            jvmArgument '-Xmx3G' // without a limit it takes a quarter of the machine
+            gameDirectory = file('run/client')
+            programArguments.addAll '--username', 'Dev', '--quickPlayMultiplayer', '127.0.0.1:25620'
+            loadedMods = [mods.digivicelink, mods.digivicelinkpilot]
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.fazecast:jSerialComm:2.11.0'
+    additionalRuntimeClasspath 'com.fazecast:jSerialComm:2.11.0'
+    jarJar 'com.fazecast:jSerialComm:2.11.0'
+    // For the dev client only: put your own copy of Digimobs in libs/. It is not ours to ship.
+    if (file('libs/digimobs-2.5.6.jar').exists()) modRuntimeOnly 'digimobs:digimobs:2.5.6'
+}
+
+processResources {
+    from('..') { include 'LICENSE', 'THIRD-PARTY.md' }
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') { expand version: project.version }
+}
