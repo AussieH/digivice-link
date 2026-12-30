@@ -1,6 +1,6 @@
 package com.teatime.digivicelink.forge;
 
-import com.teatime.digivicelink.Toy;
+import com.teatime.digivicelink.VPet;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
@@ -14,23 +14,23 @@ final class Network {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(DigiviceLinkMod.ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
-    /** The raw words a toy sent. The server decodes them itself, so bad or made-up values are caught there. */
-    record Scan(Toy toy, List<Integer> words, boolean emulated) {
+    /** The raw words a V-Pet sent. The server decodes them itself, so bad or made-up values are caught there. */
+    record Scan(VPet vpet, List<Integer> words, boolean emulated) {
         void write(FriendlyByteBuf buf) {
-            buf.writeEnum(toy);
+            buf.writeEnum(vpet);
             buf.writeBoolean(emulated);
             buf.writeByte(words.size());
             for (int w : words) buf.writeShort(w);
         }
 
         static Scan read(FriendlyByteBuf buf) {
-            Toy toy = buf.readEnum(Toy.class);
+            VPet vpet = buf.readEnum(VPet.class);
             boolean emulated = buf.readBoolean();
             int count = buf.readUnsignedByte();
-            if (count > toy.words) throw new IllegalArgumentException("Too many words in a scan: " + count);
+            if (count > vpet.words) throw new IllegalArgumentException("Too many words in a scan: " + count);
             List<Integer> words = new ArrayList<>();
             for (int i = 0; i < count; i++) words.add(buf.readUnsignedShort());
-            return new Scan(toy, words, emulated);
+            return new Scan(vpet, words, emulated);
         }
     }
 

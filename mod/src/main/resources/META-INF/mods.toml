@@ -7,7 +7,7 @@ modId = "digivicelink"
 version = "${version}"
 displayName = "Digivice Link"
 authors = "TeaTime"
-description = '''Scans a real Digimon toy through a D-Com or A-Com and brings its Digimon into Digimobs. Unofficial add-on; needs Digimobs.'''
+description = '''Scans a real Digimon V-Pet through a D-Com or A-Com and brings its Digimon into Digimobs. Unofficial add-on; needs Digimobs.'''
 
 [[dependencies.digivicelink]]
 modId = "forge"

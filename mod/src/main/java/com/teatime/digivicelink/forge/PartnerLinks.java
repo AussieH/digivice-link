@@ -7,10 +7,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
-/** Remembers which toys already have a partner in this world, and the last toy each player scanned. */
+/** Remembers which V-Pets already have a partner in this world, and the last V-Pet each player scanned. */
 final class PartnerLinks extends SavedData {
     private final Map<String, String> partners = new HashMap<>();
-    private final Map<String, String> lastToy = new HashMap<>();
+    private final Map<String, String> lastVPet = new HashMap<>();
 
     static PartnerLinks get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(PartnerLinks::load, PartnerLinks::new, "digivicelink");
@@ -19,38 +19,38 @@ final class PartnerLinks extends SavedData {
     private static PartnerLinks load(CompoundTag tag) {
         PartnerLinks links = new PartnerLinks();
         read(tag.getCompound("partners"), links.partners);
-        read(tag.getCompound("lastToy"), links.lastToy);
+        read(tag.getCompound("lastVPet"), links.lastVPet);
         return links;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag) {
         tag.put("partners", write(partners));
-        tag.put("lastToy", write(lastToy));
+        tag.put("lastVPet", write(lastVPet));
         return tag;
     }
 
-    boolean has(UUID player, String toy) {
-        return partners.containsKey(player + "/" + toy);
+    boolean has(UUID player, String vpet) {
+        return partners.containsKey(player + "/" + vpet);
     }
 
-    void put(UUID player, String toy, UUID partner) {
-        partners.put(player + "/" + toy, partner.toString());
+    void put(UUID player, String vpet, UUID partner) {
+        partners.put(player + "/" + vpet, partner.toString());
         setDirty();
     }
 
-    void remove(UUID player, String toy) {
-        partners.remove(player + "/" + toy);
+    void remove(UUID player, String vpet) {
+        partners.remove(player + "/" + vpet);
         setDirty();
     }
 
     /** Null when the player has not scanned anything. */
-    String lastToy(UUID player) {
-        return lastToy.get(player.toString());
+    String lastVPet(UUID player) {
+        return lastVPet.get(player.toString());
     }
 
-    void setLastToy(UUID player, String toy) {
-        lastToy.put(player.toString(), toy);
+    void setLastVPet(UUID player, String vpet) {
+        lastVPet.put(player.toString(), vpet);
         setDirty();
     }
 

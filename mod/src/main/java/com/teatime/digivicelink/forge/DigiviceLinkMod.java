@@ -20,7 +20,7 @@ public final class DigiviceLinkMod {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
         ALLOW_EMULATED = b.comment("Accept scans from the pretend D-Com. For testing: it gives any player any Digimon.")
                 .define("allowEmulatedScans", false);
-        POWER_SETS_LEVEL = b.comment("Raise a partner to the level its toy's power is worth. A scan never lowers a level.",
+        POWER_SETS_LEVEL = b.comment("Raise a partner to the level its V-Pet's power is worth. A scan never lowers a level.",
                         "When off, new partners start at level 1.")
                 .define("powerSetsLevel", true);
         COOLDOWN_SECONDS = b.comment("Seconds a player must wait between scans.")

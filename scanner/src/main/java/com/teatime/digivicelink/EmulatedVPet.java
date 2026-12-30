@@ -4,12 +4,12 @@ import java.util.Set;
 
 /**
  * A pretend V-Pet: the words a real one should send when it starts a battle. They follow the same published layouts as
- * {@link VPetDecoder}, so a good emulated scan does not prove that a real toy agrees with those layouts.
+ * {@link VPetDecoder}, so a good emulated scan does not prove that a real V-Pet agrees with those layouts.
  */
-public final class EmulatedToy {
+public final class EmulatedVPet {
     private static final int EMPTY = 0xE;
 
-    private EmulatedToy() {}
+    private EmulatedVPet() {}
 
     /** A single-battle DM20 message. Hit pattern and slot values are fixed samples. */
     public static int[] dm20(Digimon d, String tamer, int power) {
@@ -31,7 +31,7 @@ public final class EmulatedToy {
         return w;
     }
 
-    /** An original V-Pet message in which the toy says it won. */
+    /** An original V-Pet message in which the V-Pet says it won. */
     public static int[] original(Digimon d, int effort) {
         requireBattler(d);
         int slot = d.index() % 16 + 1;
@@ -44,7 +44,7 @@ public final class EmulatedToy {
 
     private static void requireBattler(Digimon d) {
         if (Set.of("I", "II").contains(d.stage())) {
-            throw new IllegalArgumentException(d.name() + " is a baby and cannot battle, so a toy cannot send it.");
+            throw new IllegalArgumentException(d.name() + " is a baby and cannot battle, so a V-Pet cannot send it.");
         }
     }
 

@@ -1,4 +1,4 @@
-# Local only: test box scripts, built files, and real toy scans.
+# Local only: test box scripts, built files, and real V-Pet scans.
 lab/
 dist/
 captures/

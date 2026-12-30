@@ -7,15 +7,15 @@ import java.util.*;
 import org.junit.jupiter.api.Test;
 
 class ScannerTest {
-    /** A DMComm unit with a toy that starts battles. It fails the first {@code cutOff} tries part-way. */
+    /** A DMComm unit with a V-Pet that starts battles. It fails the first {@code cutOff} tries part-way. */
     static class FakeCom implements ComLink {
         final Deque<String> out = new ArrayDeque<>();
         final List<String> sent = new ArrayList<>();
-        final int[] toyWords;
+        final int[] vpetWords;
         final List<Integer> replies = new ArrayList<>();
         int cutOff;
         List<String> voltage = List.of();
-        FakeCom(int... toyWords) { this.toyWords = toyWords; }
+        FakeCom(int... vpetWords) { this.vpetWords = vpetWords; }
         @Override public void send(String line) {
             sent.add(line);
             out.add("got " + line.length() + " bytes: " + line + " -> ...");
@@ -23,15 +23,15 @@ class ScannerTest {
             if (!line.startsWith("V2")) { out.add("(paused)"); return; }
             out.add("t");
             for (; cutOff > 0; cutOff--) out.add(run(line, 1) + "t:-1 ");
-            out.add(run(line, toyWords.length) + (toyWords.length > 0 ? "t " : ""));
+            out.add(run(line, vpetWords.length) + (vpetWords.length > 0 ? "t " : ""));
         }
         String run(String code, int count) {
             ReplyMaker side = new ReplyMaker(code);
             StringBuilder b = new StringBuilder();
             replies.clear();
             for (int i = 0; i < count; i++) {
-                b.append(String.format("r:%04X ", toyWords[i]));
-                Integer reply = side.reply(toyWords[i]);
+                b.append(String.format("r:%04X ", vpetWords[i]));
+                Integer reply = side.reply(vpetWords[i]);
                 if (reply != null) { replies.add(reply); b.append(String.format("s:%04X ", reply)); }
             }
             return b.toString();
@@ -40,8 +40,8 @@ class ScannerTest {
         @Override public void close() {}
     }
 
-    static ScanResult scan(FakeCom com, Toy toy) throws Exception {
-        return new ComUnit(com, s -> {}).scan(toy, 1000);
+    static ScanResult scan(FakeCom com, VPet vpet) throws Exception {
+        return new ComUnit(com, s -> {}).scan(vpet, 1000);
     }
 
     static int[] original(int slot, int effort, int version, int outcome) {
@@ -49,7 +49,7 @@ class ScannerTest {
         return new int[] {(a ^ 0xFF) << 8 | a, (b ^ 0xFF) << 8 | b};
     }
 
-    /** Builds a toy-side DM20 message with a correct checksum. */
+    /** Builds a V-Pet-side DM20 message with a correct checksum. */
     static int[] dm20(int version, int mode, int index, int attribute, int power) {
         int[] w = {0x0F08, 0x0E05, 0x8000 | mode << 8 | version << 4 | 0xE, index << 6 | attribute << 4 | 0xE,
                 0x11FE, power << 4 | 0xE, 0xE, 0xE, 0xE, 0x05AE};
@@ -71,7 +71,7 @@ class ScannerTest {
         Object[][] known = {{3, 0, "Agumon"}, {5, 0, "Greymon"}, {11, 0, "Numemon"}, {14, 0, "Monzaemon"},
                 {5, 1, "Kabuterimon"}, {3, 4, "Gazimon"}, {14, 4, "Ex-Tyranomon"}};
         for (Object[] k : known) {
-            ScanResult r = scan(new FakeCom(original((int) k[0], 2, (int) k[1], 1)), Toy.ORIGINAL);
+            ScanResult r = scan(new FakeCom(original((int) k[0], 2, (int) k[1], 1)), VPet.ORIGINAL);
             assertTrue(r.ok(), r.message());
             assertEquals(k[2], r.digimon().name());
             assertEquals(2, r.effort());
@@ -81,16 +81,16 @@ class ScannerTest {
 
     @Test void originalReplyIsValidAndMirrorsTheOutcome() throws Exception {
         FakeCom com = new FakeCom(original(5, 1, 0, 1));
-        scan(com, Toy.ORIGINAL);
+        scan(com, VPet.ORIGINAL);
         assertEquals(List.of(0xFC03, 0xFD02), com.replies);
         com = new FakeCom(original(5, 1, 0, 2));
-        scan(com, Toy.ORIGINAL);
+        scan(com, VPet.ORIGINAL);
         assertEquals(List.of(0xFC03, 0xFE01), com.replies);
     }
 
     @Test void dm20ScanReadsEverything() throws Exception {
         FakeCom com = new FakeCom(dm20(0, 0, 4, 0, 91));
-        ScanResult r = scan(com, Toy.DM20);
+        ScanResult r = scan(com, VPet.DM20);
         assertTrue(r.ok(), r.message());
         assertEquals("Greymon", r.digimon().name());
         assertEquals("Vaccine", r.attribute());
@@ -100,7 +100,7 @@ class ScannerTest {
         for (int v : com.replies) for (int x = v; x != 0; x >>= 4) sum += x & 15;
         assertEquals(10, com.replies.size());
         assertEquals(0, sum & 15, "our reply needs a good checksum too");
-        assertEquals(0xA5E, com.replies.get(9) & 0xFFF, "hits are the inverse of the toy's");
+        assertEquals(0xA5E, com.replies.get(9) & 0xFFF, "hits are the inverse of the V-Pet's");
         assertEquals("p", com.sent.get(com.sent.size() - 1), "the com is paused afterwards");
     }
 
@@ -119,18 +119,18 @@ class ScannerTest {
     @Test void retriesAfterABrokenContact() throws Exception {
         FakeCom com = new FakeCom(dm20(1, 0, 18, 1, 18));
         com.cutOff = 2;
-        assertEquals("Gabumon", scan(com, Toy.DM20).digimon().name());
+        assertEquals("Gabumon", scan(com, VPet.DM20).digimon().name());
     }
 
     @Test void refusesBadOrUnsupportedData() throws Exception {
         int[] flipped = dm20(0, 0, 4, 0, 91);
         flipped[3] ^= 0x40;
-        assertEquals(Status.BAD_DATA, scan(new FakeCom(flipped), Toy.DM20).status());
-        assertEquals(Status.UNSUPPORTED, scan(new FakeCom(dm20(0, 2, 4, 0, 91)), Toy.DM20).status());
-        assertEquals(Status.UNSUPPORTED, scan(new FakeCom(original(14, 7, 15, 1)), Toy.ORIGINAL).status());
-        assertEquals(Status.BAD_DATA, scan(new FakeCom(original(5, 1, 0, 1)), Toy.DM20).status());
-        assertEquals(Status.BAD_DATA, scan(new FakeCom(dm20(0, 0, 4, 0, 91)), Toy.ORIGINAL).status());
-        assertEquals(Status.INCOMPLETE, scan(new FakeCom(), Toy.DM20).status());
+        assertEquals(Status.BAD_DATA, scan(new FakeCom(flipped), VPet.DM20).status());
+        assertEquals(Status.UNSUPPORTED, scan(new FakeCom(dm20(0, 2, 4, 0, 91)), VPet.DM20).status());
+        assertEquals(Status.UNSUPPORTED, scan(new FakeCom(original(14, 7, 15, 1)), VPet.ORIGINAL).status());
+        assertEquals(Status.BAD_DATA, scan(new FakeCom(original(5, 1, 0, 1)), VPet.DM20).status());
+        assertEquals(Status.BAD_DATA, scan(new FakeCom(dm20(0, 0, 4, 0, 91)), VPet.ORIGINAL).status());
+        assertEquals(Status.INCOMPLETE, scan(new FakeCom(), VPet.DM20).status());
     }
 
     @Test void ignoresEchoAndStatusLines() {
@@ -140,7 +140,7 @@ class ScannerTest {
     }
 
     @Test void codesFitTheFirmwareBuffer() {
-        for (Toy t : Toy.values()) assertTrue(t.code.length() < 64);
+        for (VPet t : VPet.values()) assertTrue(t.code.length() < 64);
     }
 
     @Test void voltageCheckOnlyPassesACleanResult() throws Exception {
@@ -158,13 +158,13 @@ class ScannerTest {
         assertFalse(new ComUnit(pet, s -> {}).identify());
     }
 
-    static ScanResult emulate(int[] words, EmulatedComLink.Fault fault, Toy toy) throws Exception {
-        return new ComUnit(new EmulatedComLink(words, fault, 20), s -> {}).scan(toy, 400);
+    static ScanResult emulate(int[] words, EmulatedComLink.Fault fault, VPet vpet) throws Exception {
+        return new ComUnit(new EmulatedComLink(words, fault, 20), s -> {}).scan(vpet, 400);
     }
 
-    @Test void emulatedToysMatchTheIndependentBuilders() {
-        assertArrayEquals(dm20(0, 0, 4, 0, 91), EmulatedToy.dm20(Digimon.find("greymon"), "HOEN", 91));
-        assertArrayEquals(original(5, 2, 1, 1), EmulatedToy.original(Digimon.find("Kabuterimon"), 2));
+    @Test void emulatedVPetsMatchTheIndependentBuilders() {
+        assertArrayEquals(dm20(0, 0, 4, 0, 91), EmulatedVPet.dm20(Digimon.find("greymon"), "HOEN", 91));
+        assertArrayEquals(original(5, 2, 1, 1), EmulatedVPet.original(Digimon.find("Kabuterimon"), 2));
     }
 
     @Test void everyDigimonThatCanBattleSurvivesAnEmulatedScan() {
@@ -173,16 +173,16 @@ class ScannerTest {
             Digimon d = Digimon.byIndex(i);
             assertEquals(d, Digimon.find(d.name()), "names must be unique");
             if (d.stage().equals("I") || d.stage().equals("II")) {
-                assertThrows(IllegalArgumentException.class, () -> EmulatedToy.dm20(d, "LINK", 0));
+                assertThrows(IllegalArgumentException.class, () -> EmulatedVPet.dm20(d, "LINK", 0));
                 continue;
             }
-            ScanResult r = VPetDecoder.decode(Toy.DM20, boxed(EmulatedToy.dm20(d, "LINK", 200)));
+            ScanResult r = VPetDecoder.decode(VPet.DM20, boxed(EmulatedVPet.dm20(d, "LINK", 200)));
             assertEquals(d, r.digimon(), r.message());
             assertEquals(d.attribute(), r.attribute());
             assertEquals("LINK", r.tamer());
             dm20++;
             if (i < 80 && i % 16 < 14) {
-                assertEquals(d, VPetDecoder.decode(Toy.ORIGINAL, boxed(EmulatedToy.original(d, 4))).digimon());
+                assertEquals(d, VPetDecoder.decode(VPet.ORIGINAL, boxed(EmulatedVPet.original(d, 4))).digimon());
                 original++;
             }
         }
@@ -191,18 +191,18 @@ class ScannerTest {
     }
 
     @Test void emulatedFaultsBehaveLikeTheRealOnes() throws Exception {
-        int[] w = EmulatedToy.dm20(Digimon.find("Greymon"), "LINK", 91);
-        assertTrue(emulate(w, EmulatedComLink.Fault.NONE, Toy.DM20).ok());
-        assertTrue(emulate(w, EmulatedComLink.Fault.LOOSE, Toy.DM20).ok());
-        assertEquals(Status.BAD_DATA, emulate(w, EmulatedComLink.Fault.GARBLED, Toy.DM20).status());
-        assertEquals(Status.INCOMPLETE, emulate(w, EmulatedComLink.Fault.SILENT, Toy.DM20).status());
+        int[] w = EmulatedVPet.dm20(Digimon.find("Greymon"), "LINK", 91);
+        assertTrue(emulate(w, EmulatedComLink.Fault.NONE, VPet.DM20).ok());
+        assertTrue(emulate(w, EmulatedComLink.Fault.LOOSE, VPet.DM20).ok());
+        assertEquals(Status.BAD_DATA, emulate(w, EmulatedComLink.Fault.GARBLED, VPet.DM20).status());
+        assertEquals(Status.INCOMPLETE, emulate(w, EmulatedComLink.Fault.SILENT, VPet.DM20).status());
         assertTrue(new ComUnit(new EmulatedComLink(w, EmulatedComLink.Fault.NONE, 0), s -> {}).checkVoltage().safe());
         assertFalse(new ComUnit(new EmulatedComLink(w, EmulatedComLink.Fault.VOLTAGE, 0), s -> {}).checkVoltage().safe());
         assertTrue(new ComUnit(new EmulatedComLink(w, EmulatedComLink.Fault.NONE, 0), s -> {}).identify());
         assertFalse(new ComUnit(new EmulatedComLink(w, EmulatedComLink.Fault.STRANGER, 0), s -> {}).identify());
     }
 
-    @Test void digimobsMapCoversTheToys() {
+    @Test void digimobsMapCoversTheVPets() {
         assertEquals("greymon", DigimobsSpecies.idFor(Digimon.find("Greymon")));
         assertEquals("metalgreymonvirus", DigimobsSpecies.idFor(Digimon.byIndex(11)), "the Ver.1 one is the Virus kind");
         assertEquals("metalgreymon", DigimobsSpecies.idFor(Digimon.byIndex(111)), "Taichi's is the Vaccine kind");
@@ -216,7 +216,7 @@ class ScannerTest {
     }
 
     static int level(String name, int power) {
-        return PartnerLevel.of(VPetDecoder.decode(Toy.DM20, boxed(EmulatedToy.dm20(Digimon.find(name), "LINK", power))));
+        return PartnerLevel.of(VPetDecoder.decode(VPet.DM20, boxed(EmulatedVPet.dm20(Digimon.find(name), "LINK", power))));
     }
 
     @Test void powerBecomesALevelWithinTheStage() {
@@ -227,8 +227,8 @@ class ScannerTest {
         assertEquals(36, level("Mamemon", 0));
         assertEquals(100, level("Omegamon", 255));
         for (int p = 1; p < 256; p++) assertTrue(level("Greymon", p) >= level("Greymon", p - 1));
-        assertEquals(22, PartnerLevel.of(VPetDecoder.decode(Toy.ORIGINAL, boxed(original(5, 0, 0, 1)))));
-        assertEquals(35, PartnerLevel.of(VPetDecoder.decode(Toy.ORIGINAL, boxed(original(5, 4, 0, 1)))));
+        assertEquals(22, PartnerLevel.of(VPetDecoder.decode(VPet.ORIGINAL, boxed(original(5, 0, 0, 1)))));
+        assertEquals(35, PartnerLevel.of(VPetDecoder.decode(VPet.ORIGINAL, boxed(original(5, 4, 0, 1)))));
     }
 
     static List<Integer> boxed(int[] words) {

@@ -3,7 +3,7 @@ package com.teatime.digivicelink;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-/** A pretend D-Com with a toy on its prongs, for working without the hardware. Answers like the DMComm firmware. */
+/** A pretend D-Com with a V-Pet on its prongs, for working without the hardware. Answers like the DMComm firmware. */
 public final class EmulatedComLink implements ComLink {
     public enum Fault {
         NONE,
@@ -11,7 +11,7 @@ public final class EmulatedComLink implements ComLink {
         LOOSE,
         /** One bit arrives wrong every time. */
         GARBLED,
-        /** The toy never starts a battle. */
+        /** The V-Pet never starts a battle. */
         SILENT,
         /** The voltage test fails. */
         VOLTAGE,

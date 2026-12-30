@@ -1,7 +1,7 @@
 package com.teatime.digivicelink;
 
 /**
- * Turns what a toy says about strength into a Digimobs level. Each stage uses the levels at which Digimobs' wild Digimon
+ * Turns what a V-Pet says about strength into a Digimobs level. Each stage uses the levels at which Digimobs' wild Digimon
  * of that stage appear, so a scanned partner is as strong as one met in the wild.
  */
 public final class PartnerLevel {

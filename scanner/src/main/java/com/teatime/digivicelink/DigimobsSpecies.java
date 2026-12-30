@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Which Digimobs species stands for each Digimon a toy can send. Checked against Digimobs 2.5.6. */
+/** Which Digimobs species stands for each Digimon a V-Pet can send. Checked against Digimobs 2.5.6. */
 public final class DigimobsSpecies {
     private static final Map<Integer, String> IDS = load();
 

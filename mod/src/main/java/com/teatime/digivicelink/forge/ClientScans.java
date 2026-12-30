@@ -7,10 +7,10 @@ import com.teatime.digivicelink.ComLink;
 import com.teatime.digivicelink.ComUnit;
 import com.teatime.digivicelink.Digimon;
 import com.teatime.digivicelink.EmulatedComLink;
-import com.teatime.digivicelink.EmulatedToy;
+import com.teatime.digivicelink.EmulatedVPet;
 import com.teatime.digivicelink.ScanResult;
 import com.teatime.digivicelink.SerialComLink;
-import com.teatime.digivicelink.Toy;
+import com.teatime.digivicelink.VPet;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -25,7 +25,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
 
-/** Client side: talks to the com unit on a background thread and sends the toy's words to the server. */
+/** Client side: talks to the com unit on a background thread and sends the V-Pet's words to the server. */
 final class ClientScans {
     private interface Job {
         void run() throws Exception;
@@ -50,21 +50,21 @@ final class ClientScans {
     }
 
     private static void commands(RegisterClientCommandsEvent event) {
-        var toys = Arrays.stream(Toy.values()).map(t -> t.name().toLowerCase()).toList();
+        var vpets = Arrays.stream(VPet.values()).map(t -> t.name().toLowerCase()).toList();
         event.getDispatcher().register(Commands.literal("digivicescan")
                 .then(Commands.literal("check").then(Commands.argument("port", StringArgumentType.word())
                         .suggests((c, s) -> SharedSuggestionProvider.suggest(ports(), s))
                         .executes(c -> check(StringArgumentType.getString(c, "port")))))
-                .then(Commands.literal("toy").then(Commands.argument("port", StringArgumentType.word())
+                .then(Commands.literal("vpet").then(Commands.argument("port", StringArgumentType.word())
                         .suggests((c, s) -> SharedSuggestionProvider.suggest(ports(), s))
-                        .then(Commands.argument("toy", StringArgumentType.word())
-                                .suggests((c, s) -> SharedSuggestionProvider.suggest(toys, s))
+                        .then(Commands.argument("vpet", StringArgumentType.word())
+                                .suggests((c, s) -> SharedSuggestionProvider.suggest(vpets, s))
                                 .executes(c -> scan(StringArgumentType.getString(c, "port"),
-                                        StringArgumentType.getString(c, "toy"))))))
-                .then(Commands.literal("emulate").then(Commands.argument("toy", StringArgumentType.word())
-                        .suggests((c, s) -> SharedSuggestionProvider.suggest(toys, s))
+                                        StringArgumentType.getString(c, "vpet"))))))
+                .then(Commands.literal("emulate").then(Commands.argument("vpet", StringArgumentType.word())
+                        .suggests((c, s) -> SharedSuggestionProvider.suggest(vpets, s))
                         .then(Commands.argument("digimon", StringArgumentType.greedyString())
-                                .executes(c -> emulate(StringArgumentType.getString(c, "toy"),
+                                .executes(c -> emulate(StringArgumentType.getString(c, "vpet"),
                                         StringArgumentType.getString(c, "digimon")))))));
     }
 
@@ -76,7 +76,7 @@ final class ClientScans {
 
     private static int check(String port) {
         return start(() -> {
-            say("Testing the voltage. There must be NO toy attached.");
+            say("Testing the voltage. There must be NO V-Pet attached.");
             try (ComLink link = SerialComLink.open(port, false)) {
                 ComUnit unit = new ComUnit(link, line -> { });
                 unit.requireDmComm();
@@ -86,48 +86,48 @@ final class ClientScans {
                 if (result.safe()) checked.add(port);
                 CHECKED_PORTS.set(checked);
                 CHECKED_PORTS.save();
-                say(result.safe() ? "Safe: " + result.summary() + ". You can connect your toy." : "NOT SAFE: " + result.summary());
+                say(result.safe() ? "Safe: " + result.summary() + ". You can connect your V-Pet." : "NOT SAFE: " + result.summary());
             }
         });
     }
 
-    private static int scan(String port, String toyName) {
+    private static int scan(String port, String vpetName) {
         return start(() -> {
-            Toy toy = toy(toyName);
+            VPet vpet = vpet(vpetName);
             if (!CHECKED_PORTS.get().contains(port)) {
-                say("Test the voltage first: detach the toy and use /digivicescan check " + port);
+                say("Test the voltage first: detach the V-Pet and use /digivicescan check " + port);
                 return;
             }
             try (ComLink link = SerialComLink.open(port, false)) {
                 new ComUnit(link, line -> { }).requireDmComm();
-                read(link, toy, false);
+                read(link, vpet, false);
             }
         });
     }
 
     /** The text is a Digimon's name, with an optional power (DM20) or effort (original) after it: "Greymon 90". */
-    private static int emulate(String toyName, String text) {
+    private static int emulate(String vpetName, String text) {
         return start(() -> {
-            Toy toy = toy(toyName);
+            VPet vpet = vpet(vpetName);
             int split = text.lastIndexOf(' ');
             boolean strength = split > 0 && text.substring(split + 1).matches("\\d{1,3}");
             String name = strength ? text.substring(0, split) : text;
             int value = strength ? Integer.parseInt(text.substring(split + 1)) : -1;
             Digimon digimon = Digimon.find(name);
             if (digimon == null) throw new IllegalArgumentException("Unknown Digimon: " + name);
-            int[] words = toy == Toy.DM20 ? EmulatedToy.dm20(digimon, "LINK", value >= 0 ? value : Math.max(0, digimon.minPower()))
-                    : EmulatedToy.original(digimon, Math.max(0, value));
-            read(new EmulatedComLink(words, EmulatedComLink.Fault.NONE, 1000), toy, true);
+            int[] words = vpet == VPet.DM20 ? EmulatedVPet.dm20(digimon, "LINK", value >= 0 ? value : Math.max(0, digimon.minPower()))
+                    : EmulatedVPet.original(digimon, Math.max(0, value));
+            read(new EmulatedComLink(words, EmulatedComLink.Fault.NONE, 1000), vpet, true);
         });
     }
 
-    private static void read(ComLink link, Toy toy, boolean emulated) throws Exception {
-        say(emulated ? "Scanning a pretend toy..." : "Touch the prongs together and start a battle on the toy (60 seconds).");
+    private static void read(ComLink link, VPet vpet, boolean emulated) throws Exception {
+        say(emulated ? "Scanning a pretend V-Pet..." : "Touch the prongs together and start a battle on the V-Pet (60 seconds).");
         ComLine[] last = new ComLine[1];
         ScanResult result = new ComUnit(link, line -> {
             ComLine exchange = ComLine.parse(line);
             if (exchange != null) last[0] = exchange;
-        }).scan(toy, 60_000);
+        }).scan(vpet, 60_000);
         if (!result.ok()) {
             say(result.message());
             return;
@@ -135,14 +135,14 @@ final class ClientScans {
         List<Integer> words = last[0].received();
         Minecraft.getInstance().execute(() -> {
             if (Minecraft.getInstance().getConnection() != null) {
-                Network.send(new Network.Scan(toy, words.subList(0, toy.words), emulated));
+                Network.send(new Network.Scan(vpet, words.subList(0, vpet.words), emulated));
             }
         });
     }
 
-    private static Toy toy(String name) {
-        for (Toy t : Toy.values()) if (t.name().equalsIgnoreCase(name)) return t;
-        throw new IllegalArgumentException("Unknown toy '" + name + "'. Use dm20 or original.");
+    private static VPet vpet(String name) {
+        for (VPet t : VPet.values()) if (t.name().equalsIgnoreCase(name)) return t;
+        throw new IllegalArgumentException("Unknown V-Pet '" + name + "'. Use dm20 or original.");
     }
 
     private static int start(Job job) {

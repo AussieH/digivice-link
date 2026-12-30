@@ -4,7 +4,7 @@
 
 https://github.com/dmcomm/dmcomm-project and https://github.com/dmcomm/dmcomm-python
 
-The toy message layouts come from DMComm's documentation and code, the DM20 attribute and power table was checked against
+The V-Pet message layouts come from DMComm's documentation and code, the DM20 attribute and power table was checked against
 dmcomm-python, and `ReplyMaker` follows how the DMComm sketch builds a reply.
 
 MIT License. Copyright (c) 2014,2017,2018,2020,2021 BladeSabre (dmcomm-project).

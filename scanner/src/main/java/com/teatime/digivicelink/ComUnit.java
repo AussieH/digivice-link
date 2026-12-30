@@ -37,7 +37,7 @@ public final class ComUnit {
         }
     }
 
-    /** Run with no toy attached. Anything other than a clean, recognised circuit counts as unsafe. */
+    /** Run with no V-Pet attached. Anything other than a clean, recognised circuit counts as unsafe. */
     public VoltageCheck checkVoltage() throws IOException {
         drain();
         link.send("t");
@@ -52,20 +52,20 @@ public final class ComUnit {
             warning |= line.contains("WARNING");
             if (line.contains("detected")) {
                 return new VoltageCheck(!warning,
-                        warning ? "Output voltage is too high. Do not connect a toy." : line.strip(), lines);
+                        warning ? "Output voltage is too high. Do not connect a V-Pet." : line.strip(), lines);
             }
             if (line.contains("not recognised")) {
-                return new VoltageCheck(false, "Circuit not recognised. Do not connect a toy.", lines);
+                return new VoltageCheck(false, "Circuit not recognised. Do not connect a V-Pet.", lines);
             }
         }
         return new VoltageCheck(false, "No answer to the voltage test. Is this a D-Com or A-Com?", lines);
     }
 
-    /** Waits for the toy to start a battle. Keeps trying after a bad read until the time is up. */
-    public ScanResult scan(Toy toy, long timeoutMillis) throws IOException {
+    /** Waits for the V-Pet to start a battle. Keeps trying after a bad read until the time is up. */
+    public ScanResult scan(VPet vpet, long timeoutMillis) throws IOException {
         drain();
-        link.send(toy.code);
-        ScanResult last = ScanResult.failed(Status.INCOMPLETE, toy, "The toy sent nothing.");
+        link.send(vpet.code);
+        ScanResult last = ScanResult.failed(Status.INCOMPLETE, vpet, "The V-Pet sent nothing.");
         long end = System.nanoTime() + timeoutMillis * 1_000_000L;
         try {
             for (long left; (left = millisLeft(end)) > 0; ) {
@@ -74,13 +74,13 @@ public final class ComUnit {
                 ComLine exchange = ComLine.parse(line);
                 if (exchange == null || exchange.received().isEmpty()) continue;
                 log.accept(exchange.text());
-                last = VPetDecoder.decode(toy, exchange.received());
+                last = VPetDecoder.decode(vpet, exchange.received());
                 if (last.ok() || last.status() == Status.UNSUPPORTED) return last;
                 log.accept("  " + last.message());
             }
             return last;
         } finally {
-            link.send("p"); // any other letter pauses DMComm, so it stops answering the toy
+            link.send("p"); // any other letter pauses DMComm, so it stops answering the V-Pet
         }
     }
 

@@ -15,9 +15,9 @@ public final class Main {
             Digivice Link scanner
 
               ports                             list serial ports (opens none of them)
-              info COM5                         ask the unit what it is (sends nothing to a toy)
-              check COM5                        voltage test: run this first, with NO toy attached
-              scan COM5 dm20|original           scan a V-Pet, then start a battle on the toy
+              info COM5                         ask the unit what it is (sends nothing to a V-Pet)
+              check COM5                        voltage test: run this first, with NO V-Pet attached
+              scan COM5 dm20|original           scan a V-Pet, then start a battle on the V-Pet
               decode dm20|original "r:.... ..." decode a saved exchange
 
             scan and check refuse ESP32 boards; add --allow-esp32 to override.
@@ -47,17 +47,17 @@ public final class Main {
                 throw new IllegalArgumentException("Unknown option, or one that only works with sim: " + o);
             }
         }
-        if (emulated) System.out.println("EMULATED: no real D-Com or toy is being used.");
+        if (emulated) System.out.println("EMULATED: no real D-Com or V-Pet is being used.");
         if (command.equals("ports")) return ports();
         if (command.equals("info") && a.size() == 2) {
-            try (ComLink link = open(a.get(1), Toy.DM20, options, esp)) {
+            try (ComLink link = open(a.get(1), VPet.DM20, options, esp)) {
                 boolean dmcomm = new ComUnit(link, System.out::println).identify();
                 System.out.println(dmcomm ? "This is a DMComm unit." : "No DMComm answer from this device.");
                 return dmcomm ? 0 : 2;
             }
         }
         if (command.equals("check") && a.size() == 2) {
-            try (ComLink link = open(a.get(1), Toy.DM20, options, esp)) {
+            try (ComLink link = open(a.get(1), VPet.DM20, options, esp)) {
                 new ComUnit(link, line -> { }).requireDmComm();
                 ComUnit.VoltageCheck v = new ComUnit(link, System.out::println).checkVoltage();
                 System.out.println(v.safe() ? "SAFE: " + v.summary() : "NOT SAFE: " + v.summary());
@@ -65,20 +65,20 @@ public final class Main {
             }
         }
         if (command.equals("scan") && a.size() == 3) {
-            Toy toy = toy(a.get(2));
-            try (ComLink link = open(a.get(1), toy, options, esp)) {
+            VPet vpet = vpet(a.get(2));
+            try (ComLink link = open(a.get(1), vpet, options, esp)) {
                 new ComUnit(link, line -> { }).requireDmComm();
-                System.out.println("Touch the prongs together and start a battle on the toy (60 seconds).");
+                System.out.println("Touch the prongs together and start a battle on the V-Pet (60 seconds).");
                 return show(new ComUnit(link, line -> {
                     System.out.println(line);
-                    if (!emulated) save(toy, line); // captures/ holds real scans only
-                }).scan(toy, 60_000));
+                    if (!emulated) save(vpet, line); // captures/ holds real scans only
+                }).scan(vpet, 60_000));
             }
         }
         if (command.equals("decode") && a.size() == 3) {
             ComLine line = ComLine.parse(a.get(2));
             if (line == null) throw new IllegalArgumentException("That is not an exchange. Expected r:XXXX s:XXXX ...");
-            return show(VPetDecoder.decode(toy(a.get(1)), line.received()));
+            return show(VPetDecoder.decode(vpet(a.get(1)), line.received()));
         }
         System.out.println(USAGE);
         return 1;
@@ -88,21 +88,21 @@ public final class Main {
         return port.toLowerCase().startsWith("sim:");
     }
 
-    private static ComLink open(String port, Toy toy, List<String> options, boolean esp) throws IOException {
+    private static ComLink open(String port, VPet vpet, List<String> options, boolean esp) throws IOException {
         if (!isEmulated(port)) return SerialComLink.open(port, esp);
         String name = port.substring(4);
         Digimon d = Digimon.find(name);
         if (d == null) throw new IllegalArgumentException("Unknown Digimon '" + name + "'.");
-        boolean dm20 = toy == Toy.DM20;
+        boolean dm20 = vpet == VPet.DM20;
         for (String o : options) {
             if (dm20 ? o.startsWith("--effort=") : o.matches("--(tamer|power)=.*")) {
-                throw new IllegalArgumentException(o + " does not apply to this toy.");
+                throw new IllegalArgumentException(o + " does not apply to this V-Pet.");
             }
         }
         int[] words = dm20
-                ? EmulatedToy.dm20(d, option(options, "tamer", "LINK"),
+                ? EmulatedVPet.dm20(d, option(options, "tamer", "LINK"),
                         Integer.parseInt(option(options, "power", String.valueOf(Math.max(0, d.minPower())))))
-                : EmulatedToy.original(d, Integer.parseInt(option(options, "effort", "0")));
+                : EmulatedVPet.original(d, Integer.parseInt(option(options, "effort", "0")));
         String fault = option(options, "fault", "none");
         for (EmulatedComLink.Fault f : EmulatedComLink.Fault.values()) {
             if (f.name().equalsIgnoreCase(fault)) return new EmulatedComLink(words, f, 2000);
@@ -133,7 +133,7 @@ public final class Main {
             return 2;
         }
         System.out.println(r.digimon().name() + "  (stage " + r.digimon().stage() + ", " + r.attribute() + ")");
-        System.out.println("  Toy: " + r.toy().label + ", version code " + r.version());
+        System.out.println("  V-Pet: " + r.vpet().label + ", version code " + r.version());
         if (r.power() >= 0) System.out.println("  Power: " + r.power());
         if (r.effort() >= 0) System.out.println("  Effort: " + r.effort());
         if (r.tamer() != null) System.out.println("  Tamer: " + r.tamer());
@@ -143,17 +143,17 @@ public final class Main {
         return 0;
     }
 
-    private static Toy toy(String name) {
-        for (Toy t : Toy.values()) if (t.name().equalsIgnoreCase(name)) return t;
-        throw new IllegalArgumentException("Unknown toy '" + name + "'. Use dm20 or original.");
+    private static VPet vpet(String name) {
+        for (VPet t : VPet.values()) if (t.name().equalsIgnoreCase(name)) return t;
+        throw new IllegalArgumentException("Unknown V-Pet '" + name + "'. Use dm20 or original.");
     }
 
-    private static void save(Toy toy, String line) {
+    private static void save(VPet vpet, String line) {
         if (ComLine.parse(line) == null) return;
         LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
         try {
             Path dir = Files.createDirectories(Path.of("captures"));
-            Files.writeString(dir.resolve(now.toLocalDate() + ".txt"), now + "\t" + toy + "\t" + line + "\n",
+            Files.writeString(dir.resolve(now.toLocalDate() + ".txt"), now + "\t" + vpet + "\t" + line + "\n",
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
             System.err.println("Could not save the capture: " + e.getMessage());
