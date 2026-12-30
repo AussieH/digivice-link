@@ -1,7 +1,6 @@
 package com.teatime.digivicelink.forge;
 
 import com.mojang.logging.LogUtils;
-import com.teatime.digivicelink.DigimobsSpecies;
 import com.teatime.digivicelink.PartnerLevel;
 import com.teatime.digivicelink.ScanResult;
 import com.teatime.digivicelink.VPetDecoder;
@@ -69,12 +68,12 @@ final class Partners {
             say(player, result.message());
             return;
         }
-        String species = DigimobsSpecies.idFor(result.digimon());
+        String species = result.digimon().digimobsId();
         if (species == null) {
             say(player, "Digimobs does not have " + result.digimon().name() + ", so nothing changed.");
             return;
         }
-        String vpet = result.vpet().name() + (result.tamer() == null ? "" : ":" + result.tamer());
+        String vpet = result.vpetKey();
         PartnerLinks links = PartnerLinks.get(player.server);
         links.setLastVPet(player.getUUID(), vpet);
         if (!links.has(player.getUUID(), vpet)) {

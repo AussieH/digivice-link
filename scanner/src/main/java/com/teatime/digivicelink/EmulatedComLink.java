@@ -23,13 +23,18 @@ public final class EmulatedComLink implements ComLink {
 
     private static final long LISTEN_MILLIS = 3000;
 
+    private final VPet vpet;
     private final int[] words;
     private final Fault fault;
     private final long battleDelayMillis;
     private final Deque<Line> out = new ArrayDeque<>();
 
+    /** Whether a pretend Pendulum Ver.20th starts battles itself. Nobody is sure what a real one does. */
+    boolean pen20Opens;
+
     /** @param battleDelayMillis how long the pretend owner takes to start each battle */
-    public EmulatedComLink(int[] words, Fault fault, long battleDelayMillis) {
+    public EmulatedComLink(VPet vpet, int[] words, Fault fault, long battleDelayMillis) {
+        this.vpet = vpet;
         this.words = words.clone();
         this.fault = fault;
         this.battleDelayMillis = battleDelayMillis;
@@ -50,6 +55,8 @@ public final class EmulatedComLink implements ComLink {
             say(0, fault == Fault.VOLTAGE ? "Enabled high (40ms): 700 units = 3.2-3.6V WARNING"
                     : "Enabled high (40ms): 560 units = 2.6-2.9V");
             say(0, "D-Com detected");
+        } else if (line.startsWith("V1-")) {
+            opening(line);
         } else if (line.startsWith("V2-")) {
             battle(line);
         } else if (line.equals("V0")) {
@@ -59,16 +66,37 @@ public final class EmulatedComLink implements ComLink {
         }
     }
 
+    private boolean waitsToBeSpokenTo() {
+        return vpet == VPet.PEN20 && !pen20Opens;
+    }
+
+    /** We speak first, again and again. Only a V-Pet that waits for that answers, and only fully to its own version. */
+    private void opening(String code) {
+        boolean answers = waitsToBeSpokenTo() && fault != Fault.SILENT;
+        boolean sameVersion = (Integer.parseInt(code.substring(3, 7), 16) >> 4 & 15) == (words[0] >> 4 & 15);
+        for (int i = 1; i <= 25; i++) {
+            ReplyMaker ours = new ReplyMaker(code);
+            StringBuilder b = new StringBuilder();
+            int heard = 0;
+            int count = !answers ? 0 : !sameVersion || fault == Fault.LOOSE && i <= 2 ? 1 : words.length;
+            for (int n = 0; n < Math.max(1, count); n++) {
+                b.append(String.format("s:%04X ", ours.reply(heard)));
+                if (n < count) b.append(String.format("r:%04X ", heard = words[n]));
+            }
+            say(battleDelayMillis * i, b + (count == words.length ? "" : "t"));
+        }
+    }
+
     /** Listen-only: nothing answers the V-Pet, so it never gets past its first word. */
     private void overhear() {
         for (int i = 1; i <= 25; i++) {
-            say(battleDelayMillis * i, fault == Fault.SILENT ? "t"
+            say(battleDelayMillis * i, fault == Fault.SILENT || waitsToBeSpokenTo() ? "t"
                     : fault == Fault.LOOSE && i <= 2 ? "t:-1 " : String.format("r:%04X t", words[0]));
         }
     }
 
     private void battle(String code) {
-        if (fault == Fault.SILENT) {
+        if (fault == Fault.SILENT || waitsToBeSpokenTo()) {
             for (int i = 1; i <= 100; i++) say(i * LISTEN_MILLIS, "t");
             return;
         }

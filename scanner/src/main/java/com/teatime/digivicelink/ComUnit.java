@@ -61,19 +61,41 @@ public final class ComUnit {
         return new VoltageCheck(false, "No answer to the voltage test. Is this a D-Com or A-Com?", lines);
     }
 
-    /** Waits for the V-Pet to start a battle. Keeps trying after a bad read until the time is up. */
+    /**
+     * Waits for the V-Pet to start a battle. Keeps trying after a bad read until the time is up. Sources disagree on
+     * whether a Pendulum Ver.20th starts by itself, so for that one we take turns: speak first, then wait for it.
+     */
     public ScanResult scan(VPet vpet, long timeoutMillis) throws IOException {
         drain();
-        link.send(vpet.code);
+        boolean takeTurns = vpet == VPet.PEN20;
+        boolean weOpen = takeTurns;
+        int version = VPet.FIRST_PENDULUM_VERSION;
+        link.send(weOpen ? VPet.openingCode(version) : vpet.code);
         ScanResult last = ScanResult.failed(Status.INCOMPLETE, vpet, "The V-Pet sent nothing.");
         long end = System.nanoTime() + timeoutMillis * 1_000_000L;
+        long turn = timeoutMillis / 3 * 1_000_000L; // 20 of 60 seconds: DMComm speaks once every 5
+        long turnEnd = System.nanoTime() + turn;
         try {
             for (long left; (left = millisLeft(end)) > 0; ) {
-                String line = link.readLine(left);
+                String line = link.readLine(takeTurns ? Math.max(1, Math.min(left, millisLeft(turnEnd))) : left);
+                if (takeTurns && millisLeft(turnEnd) <= 0) {
+                    weOpen = !weOpen;
+                    turnEnd = System.nanoTime() + turn;
+                    link.send(weOpen ? VPet.openingCode(version) : vpet.code);
+                }
+                if (line == null && takeTurns) continue;
                 if (line == null) break;
                 ComLine exchange = ComLine.parse(line);
                 if (exchange == null || exchange.received().isEmpty()) continue;
                 log.accept(exchange.text());
+                int actual = weOpen ? vpet.versionIn(exchange.received().get(0)) : -1;
+                if (actual >= 0 && actual != version) {
+                    // It is said to hold back its Digimon until we claim its own version.
+                    version = actual;
+                    turnEnd = System.nanoTime() + turn;
+                    link.send(VPet.openingCode(version));
+                    continue;
+                }
                 last = VPetDecoder.decode(vpet, exchange.received());
                 if (last.ok() || last.status() == Status.UNSUPPORTED) return last;
                 log.accept("  " + last.message());

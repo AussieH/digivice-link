@@ -37,4 +37,8 @@ Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
 
 ## Names and reference pages
 
-Digimon names and numbering were read from https://humulos.com/digimon/ and https://acomwiki.mintmaker.net.
+Digimon names and numbering were read from https://humulos.com/digimon/, https://acomwiki.mintmaker.net and
+https://github.com/dmcomm/attack-data.
+
+The Pendulum message layouts were worked out from notes in https://github.com/caiocerqueira023-svg/vbhelper (MIT) and
+https://github.com/sundeth/omnipet (CC BY-NC 4.0). No code or data from either is included.

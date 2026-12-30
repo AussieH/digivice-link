@@ -17,17 +17,17 @@ public final class Main {
               ports                             list serial ports (opens none of them)
               info COM5                         ask the unit what it is (sends nothing to a V-Pet)
               check COM5                        voltage test: run this first, with NO V-Pet attached
-              scan COM5 dm20|original           scan a V-Pet, then start a battle on the V-Pet
+              scan COM5 dm20|original|pen20|penz  scan a V-Pet, then start a battle on the V-Pet
               listen COM5 pen20|penz            record what a Pendulum sends, without answering it
-              decode dm20|original "r:.... ..." decode a saved exchange
+              decode dm20 "r:.... ..."          decode a saved exchange (or original, pen20, penz)
 
             scan, check and listen refuse ESP32 boards; add --allow-esp32 to override.
             listen takes --note="Greymon, power 91" to save beside the recording.
 
             No D-Com? Use sim:<Digimon> in place of the port, for example: scan sim:Greymon dm20
-              --tamer=LINK  --power=91       DM20 only
+              --tamer=LINK                   DM20 only
+              --power=91                     not for the original
               --effort=2                     original only
-              listen sim:pen20 or sim:penz   a pretend Pendulum
               --fault=loose|garbled|silent|voltage|stranger""";
 
     public static void main(String[] args) throws IOException {
@@ -68,7 +68,7 @@ public final class Main {
             }
         }
         if (command.equals("scan") && a.size() == 3) {
-            VPet vpet = vpet(a.get(2));
+            VPet vpet = VPet.named(a.get(2));
             try (ComLink link = open(a.get(1), vpet, options, esp)) {
                 new ComUnit(link, line -> { }).requireDmComm();
                 System.out.println("Touch the prongs together and start a battle on the V-Pet (60 seconds).");
@@ -78,20 +78,21 @@ public final class Main {
                 }).scan(vpet, 60_000));
             }
         }
-        if (command.equals("listen") && a.size() == 3) return listen(a.get(1), pendulum(a.get(2)), options, esp, emulated);
+        if (command.equals("listen") && a.size() == 3) return listen(a.get(1), VPet.named(a.get(2)), options, esp, emulated);
         if (command.equals("decode") && a.size() == 3) {
             ComLine line = ComLine.parse(a.get(2));
             if (line == null) throw new IllegalArgumentException("That is not an exchange. Expected r:XXXX s:XXXX ...");
-            return show(VPetDecoder.decode(vpet(a.get(1)), line.received()));
+            return show(VPetDecoder.decode(VPet.named(a.get(1)), line.received()));
         }
         System.out.println(USAGE);
         return 1;
     }
 
-    private static int listen(String port, Pendulum p, List<String> options, boolean esp, boolean emulated)
+    private static int listen(String port, VPet p, List<String> options, boolean esp, boolean emulated)
             throws IOException {
+        if (!p.isPendulum()) throw new IllegalArgumentException("listen is for pen20 and penz. Use scan for the others.");
         String note = option(options, "note", "").replaceAll("\\s+", " ");
-        try (ComLink link = emulated ? emulatedPendulum(port, p, options) : SerialComLink.open(port, esp)) {
+        try (ComLink link = open(port, p, options, esp)) {
             new ComUnit(link, line -> { }).requireDmComm();
             System.out.println("Only connect a V-Pet if this D-Com has passed `check`.");
             System.out.println("Touch the prongs together and start a battle on the Pendulum (60 seconds).");
@@ -108,27 +109,13 @@ public final class Main {
                 return 2;
             }
             for (int w : words) {
-                String version = p.version(w);
+                String version = p.versionName(p.versionIn(w));
                 System.out.printf("%04X: %s%n", w, version == null
                         ? "does not look like a " + p.label + "'s first word" : p.label + ", probably " + version);
             }
             System.out.println("This does not say which Digimon it is: that comes after the first word.");
             return 0;
         }
-    }
-
-    /** The first words are from published codes; the rest are never sent, because nothing answers. */
-    private static ComLink emulatedPendulum(String port, Pendulum p, List<String> options) {
-        if (!port.substring(4).equalsIgnoreCase(p.name())) {
-            throw new IllegalArgumentException("Use sim:" + p.name().toLowerCase() + " to emulate a " + p.label + ".");
-        }
-        int[] words = p == Pendulum.PEN20 ? new int[] {0x006E, 0x388E} : new int[] {0x837E, 0x279E};
-        return new EmulatedComLink(words, fault(options), 2000);
-    }
-
-    private static Pendulum pendulum(String name) {
-        for (Pendulum p : Pendulum.values()) if (p.name().equalsIgnoreCase(name)) return p;
-        throw new IllegalArgumentException("Unknown Pendulum '" + name + "'. Use pen20 or penz.");
     }
 
     private static EmulatedComLink.Fault fault(List<String> options) {
@@ -143,20 +130,15 @@ public final class Main {
 
     private static ComLink open(String port, VPet vpet, List<String> options, boolean esp) throws IOException {
         if (!isEmulated(port)) return SerialComLink.open(port, esp);
-        String name = port.substring(4);
-        Digimon d = Digimon.find(name);
-        if (d == null) throw new IllegalArgumentException("Unknown Digimon '" + name + "'.");
-        boolean dm20 = vpet == VPet.DM20;
         for (String o : options) {
-            if (dm20 ? o.startsWith("--effort=") : o.matches("--(tamer|power)=.*")) {
+            if (o.startsWith("--effort=") && vpet != VPet.ORIGINAL || o.startsWith("--power=") && vpet == VPet.ORIGINAL
+                    || o.startsWith("--tamer=") && vpet != VPet.DM20) {
                 throw new IllegalArgumentException(o + " does not apply to this V-Pet.");
             }
         }
-        int[] words = dm20
-                ? EmulatedVPet.dm20(d, option(options, "tamer", "LINK"),
-                        Integer.parseInt(option(options, "power", String.valueOf(Math.max(0, d.minPower())))))
-                : EmulatedVPet.original(d, Integer.parseInt(option(options, "effort", "0")));
-        return new EmulatedComLink(words, fault(options), 2000);
+        int strength = Integer.parseInt(option(options, vpet == VPet.ORIGINAL ? "effort" : "power", "-1"));
+        int[] words = EmulatedVPet.words(vpet, port.substring(4), option(options, "tamer", "LINK"), strength);
+        return new EmulatedComLink(vpet, words, fault(options), 2000);
     }
 
     private static String option(List<String> options, String name, String otherwise) {
@@ -182,19 +164,15 @@ public final class Main {
             return 2;
         }
         System.out.println(r.digimon().name() + "  (stage " + r.digimon().stage() + ", " + r.attribute() + ")");
-        System.out.println("  V-Pet: " + r.vpet().label + ", version code " + r.version());
+        System.out.println("  V-Pet: " + r.vpet().label + ", version "
+                + (r.vpet().isPendulum() ? r.vpet().versionName(r.version()) : "code " + r.version()));
         if (r.power() >= 0) System.out.println("  Power: " + r.power());
         if (r.effort() >= 0) System.out.println("  Effort: " + r.effort());
         if (r.tamer() != null) System.out.println("  Tamer: " + r.tamer());
         System.out.println("  Partner level: " + PartnerLevel.of(r));
-        String id = DigimobsSpecies.idFor(r.digimon());
+        String id = r.digimon().digimobsId();
         System.out.println("  Digimobs: " + (id == null ? "not in the mod" : id));
         return 0;
-    }
-
-    private static VPet vpet(String name) {
-        for (VPet t : VPet.values()) if (t.name().equalsIgnoreCase(name)) return t;
-        throw new IllegalArgumentException("Unknown V-Pet '" + name + "'. Use dm20 or original.");
     }
 
     private static void save(String source, String line) {

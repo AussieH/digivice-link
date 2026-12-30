@@ -1,0 +1,101 @@
+# index	name	stage	attribute	min_power	Digimobs 2.5.6 id (empty: not in Digimobs)  (names: dmcomm attack-data; stage, attribute and power: humulos.com)
+0	Botamon	I	Free		
+1	Wanyamon	II	Free	2	wanyamon
+2	Gaomon	III	Data	8	gaomon
+3	Morphomon	III	Vaccine	10	morphomon
+4	Sunarizamon	III	Virus	14	sunarizamon
+5	Plotmon	III	Vaccine	6	salamon
+6	Baboongamon	IV	Vaccine	50	baboongamon
+7	Unimon	IV	Vaccine	26	unimon
+8	Hudiemon	IV	Free	46	hudiemon
+9	Gaogamon	IV	Data	38	gaogamon
+10	Golemon	IV	Virus	34	golemon
+11	Gokimon	IV	Virus	30	roachmon
+12	Tailmon	IV	Vaccine	26	gatomon
+13	Gogmamon	V	Vaccine	100	gogmamon
+14	Jewelbeemon	V	Vaccine	64	jewelbeemon
+15	Scorpiomon	V	Data	96	scorpiomon
+16	Mach Gaogamon	V	Data	74	machgaogamon
+17	Orochimon	V	Virus	88	orochimon
+18	Archnemon	V	Virus	68	arukenimon
+19	Angewomon	V	Vaccine	80	angewomon
+20	Ancient Beatmon	VI	Vaccine	132	ancientbeetlemon
+21	Holydramon	VI	Vaccine	140	magnadramon
+22	Baihumon	VI	Data	146	baihumon
+23	Mirage Gaogamon	VI	Data	116	miragegaogamon
+24	Nidhoggmon	VI	Virus	152	
+25	Ancient Volcamon	VI	Virus	128	ancientvolcamon
+26	Ofanimon	VI	Vaccine	122	ophanimon
+27	Tsubumon	I	Free		
+28	Upamon	II	Free	2	upamon
+29	Swimmon	III	Vaccine	8	
+30	Sangomon	III	Data	14	sangomon
+31	Gizamon	III	Virus	6	gizamon
+32	Armadimon	III	Free	12	armadillomon
+33	Tobiumon	IV	Vaccine	50	tobiumon
+34	Yukidarumon	IV	Vaccine	34	frigimon
+35	Shellmon	IV	Data	42	shellmon
+36	Submarimon	IV	Free	26	submarimon
+37	Hookmon	IV	Virus	30	hookmon
+38	Karatuki Numemon	IV	Virus	38	shellnumemon
+39	Ankylomon	IV	Free	46	ankylomon
+40	Marine Chimairamon	V	Vaccine	80	marinekimeramon
+41	Gusokumon	V	Vaccine	96	gusokumon
+42	Sirenmon	V	Data	88	sirenmon
+43	Mermaimon	V	Data	68	mermaimon
+44	Waru Seadramon	V	Virus	64	waruseadramon
+45	Piranimon	V	Virus	100	piranimon
+46	Aegisdramon	VI	Vaccine	116	
+47	Marine Angemon	VI	Vaccine	132	marineangemon
+48	Ancient Mermaimon	VI	Data	146	ancientmermaimon
+49	Ancient Megatheriumon	VI	Data	128	ancientmegatheriumon
+50	Regalecusmon	VI	Virus	152	
+51	Leviamon	VI	Virus	140	
+52	Algomon (Baby I)	I	Free		
+53	Algomon (Baby II)	II	Free	2	argomonintraining
+54	Ghostmon	III	Data	14	ghostmon
+55	Labramon	III	Vaccine	6	labramon
+56	Algomon (Child)	III	Virus	10	argomonrookie
+57	Wormmon	III	Free	12	wormmon
+58	Witchmon	IV	Data	42	witchmon
+59	Dobermon	IV	Vaccine	38	dobermon
+60	Algomon (Adult)	IV	Virus	50	argomonchampion
+61	Devimon	IV	Virus	34	devimon
+62	Flare Lizamon	IV	Data	30	
+63	Mojyamon	IV	Vaccine	26	mojyamon
+64	Stingmon	IV	Free	46	stingmon
+65	Chimairamon	V	Data	88	kimeramon
+66	Cerberumon	V	Vaccine	68	cerberusmon
+67	Algomon (Perfect)	V	Virus	100	argomonultimate
+68	Neo Devimon	V	Virus	80	neodevimon
+69	Ex-Tyrannomon	V	Vaccine	96	extyrannomon
+70	Mummymon	V	Virus	64	mummymon
+71	Deathmon	VI	Data	140	
+72	Anubimon	VI	Vaccine	132	anubismon
+73	Algomon (Ultimate)	VI	Virus	122	argomonmega
+74	Done Devimon	VI	Virus	152	
+75	Ancient Sphinxmon	VI	Virus	128	ancientsphinxmon
+76	Megidramon	VI	Virus	146	megidramon
+77	Apocalymon	VI+	Free	184	
+78	Armagemon	VI+	Free	196	
+79	Huanglongmon	VI+	Free	202	huanglongmon
+80	Susanoomon	VI+	Free	196	
+81	Omegamon	VI+	Vaccine	190	omnimon
+82	Imperialdramon: Paladin Mode	VI+	Free	210	imperialdramonpm
+83	Shakkoumon	V	Free	72	shakkoumon
+84	Slash Angemon	VI	Vaccine	136	slashangemon
+85	Silphymon	V	Free	72	silphymon
+86	Valkyrimon	VI	Free	136	valkyrimon
+87	Paildramon	V	Free	92	paildramon
+88	Imperialdramon: Fighter Mode	VI	Free	160	imperialdramonfm
+89	Dinobeemon	V	Free	76	dinobeemon
+90	Gran Kuwagamon	VI	Free	136	grankuwagamon
+91	Agumon	III	Vaccine	18	agumon
+92	Agnimon	III	Free	18	
+93	Greymon	IV	Vaccine	54	greymon
+94	Vritramon	IV	Free	54	
+95	Metal Greymon	V	Vaccine	84	metalgreymon
+96	Aldamon	V	Free	84	
+97	War Greymon	VI	Vaccine	150	wargreymon
+98	Kaiser Greymon	VI	Free	156	
+99	Agumon -Yuki no Kizuna-	VI+	Free	210	

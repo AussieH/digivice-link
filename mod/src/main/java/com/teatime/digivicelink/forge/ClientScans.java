@@ -5,7 +5,6 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.teatime.digivicelink.ComLine;
 import com.teatime.digivicelink.ComLink;
 import com.teatime.digivicelink.ComUnit;
-import com.teatime.digivicelink.Digimon;
 import com.teatime.digivicelink.EmulatedComLink;
 import com.teatime.digivicelink.EmulatedVPet;
 import com.teatime.digivicelink.ScanResult;
@@ -93,7 +92,7 @@ final class ClientScans {
 
     private static int scan(String port, String vpetName) {
         return start(() -> {
-            VPet vpet = vpet(vpetName);
+            VPet vpet = VPet.named(vpetName);
             if (!CHECKED_PORTS.get().contains(port)) {
                 say("Test the voltage first: detach the V-Pet and use /digivicescan check " + port);
                 return;
@@ -105,19 +104,16 @@ final class ClientScans {
         });
     }
 
-    /** The text is a Digimon's name, with an optional power (DM20) or effort (original) after it: "Greymon 90". */
+    /** The text is a Digimon's name, with an optional power (or the original's effort) after it: "Greymon 90". */
     private static int emulate(String vpetName, String text) {
         return start(() -> {
-            VPet vpet = vpet(vpetName);
+            VPet vpet = VPet.named(vpetName);
             int split = text.lastIndexOf(' ');
             boolean strength = split > 0 && text.substring(split + 1).matches("\\d{1,3}");
             String name = strength ? text.substring(0, split) : text;
             int value = strength ? Integer.parseInt(text.substring(split + 1)) : -1;
-            Digimon digimon = Digimon.find(name);
-            if (digimon == null) throw new IllegalArgumentException("Unknown Digimon: " + name);
-            int[] words = vpet == VPet.DM20 ? EmulatedVPet.dm20(digimon, "LINK", value >= 0 ? value : Math.max(0, digimon.minPower()))
-                    : EmulatedVPet.original(digimon, Math.max(0, value));
-            read(new EmulatedComLink(words, EmulatedComLink.Fault.NONE, 1000), vpet, true);
+            int[] words = EmulatedVPet.words(vpet, name, "LINK", value);
+            read(new EmulatedComLink(vpet, words, EmulatedComLink.Fault.NONE, 1000), vpet, true);
         });
     }
 
@@ -138,11 +134,6 @@ final class ClientScans {
                 Network.send(new Network.Scan(vpet, words.subList(0, vpet.words), emulated));
             }
         });
-    }
-
-    private static VPet vpet(String name) {
-        for (VPet t : VPet.values()) if (t.name().equalsIgnoreCase(name)) return t;
-        throw new IllegalArgumentException("Unknown V-Pet '" + name + "'. Use dm20 or original.");
     }
 
     private static int start(Job job) {
