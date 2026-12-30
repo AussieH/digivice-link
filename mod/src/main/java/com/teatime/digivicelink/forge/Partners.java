@@ -33,7 +33,10 @@ import org.slf4j.Logger;
 /** Server side: turns a scan into a Digimobs partner. Uses only Digimobs' own command and saved entity data. */
 @Mod.EventBusSubscriber(modid = DigiviceLinkMod.ID)
 final class Partners {
-    /** Kept in the entity's Forge data: which toy the partner belongs to. */
+    /**
+     * Which toy the partner belongs to. Kept inside Digimobs' own "Stats" data, because a Digimobs V-Pet stores only
+     * Digimobs' data: the entity's Forge data and its UUID are lost when a partner is stored.
+     */
     private static final String TOY_TAG = "digivicelink:toy";
     /** Parts of Digimobs' "Digimon" data that say what species it is. The rest is personal to the partner. */
     private static final String[] SPECIES_KEYS = {"Digimon", "Name", "Texture", "Model", "Signature"};
@@ -79,6 +82,10 @@ final class Partners {
             return;
         }
         TamableAnimal partner = find(player, toy);
+        if (partner == null && inCarriedVPet(player, toy)) {
+            say(player, "Your partner is in your V-Pet. Let it out, then scan again.");
+            return;
+        }
         if (partner == null) {
             say(player, "Your partner from this toy is not nearby. Go to it or let it out of its V-Pet, then scan again. "
                     + "If it changed in game, stand next to it and use /digivicelink link. "
@@ -100,7 +107,7 @@ final class Partners {
             tag.getCompound("Digimon").putString("Nickname", result.tamer());
             partner.load(tag);
         }
-        partner.getPersistentData().putString(TOY_TAG, toy);
+        setToy(partner, toy);
         links.put(player.getUUID(), toy, partner.getUUID());
         say(player, result.digimon().name() + " came out of your toy!" + raiseLevel(partner, result));
     }
@@ -219,10 +226,33 @@ final class Partners {
     private static TamableAnimal find(ServerPlayer player, String toy) {
         for (ServerLevel level : player.server.getAllLevels()) {
             for (Entity e : level.getAllEntities()) {
-                if (ownedDigimon(player, e) && toy.equals(e.getPersistentData().getString(TOY_TAG))) return (TamableAnimal) e;
+                if (ownedDigimon(player, e) && toy.equals(toyOf(e.saveWithoutId(new CompoundTag())))) return (TamableAnimal) e;
             }
         }
         return null;
+    }
+
+    /** Whether the partner sits in a V-Pet the player is carrying. */
+    private static boolean inCarriedVPet(ServerPlayer player, String toy) {
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            CompoundTag tag = player.getInventory().getItem(i).getTag();
+            if (tag != null && toy.equals(toyOf(tag.getCompound("digimon")))) return true;
+        }
+        return false;
+    }
+
+    /** Reads the link from a Digimon's saved data; "" when it has none. */
+    private static String toyOf(CompoundTag digimon) {
+        return digimon.getCompound("Stats").getString(TOY_TAG);
+    }
+
+    /** Links the Digimon to a toy, or unlinks it when {@code toy} is null. */
+    private static void setToy(Entity digimon, String toy) {
+        CompoundTag tag = digimon.saveWithoutId(new CompoundTag());
+        CompoundTag stats = tag.getCompound("Stats");
+        if (toy == null) stats.remove(TOY_TAG);
+        else stats.putString(TOY_TAG, toy);
+        digimon.load(tag);
     }
 
     private static boolean ownedDigimon(ServerPlayer player, Entity e) {
@@ -255,8 +285,8 @@ final class Partners {
                 .stream().min((a, b) -> Double.compare(a.distanceToSqr(player), b.distanceToSqr(player))).orElse(null);
         if (nearest == null) return say(player, "None of your Digimon is within 8 blocks.");
         TamableAnimal old = find(player, toy);
-        if (old != null) old.getPersistentData().remove(TOY_TAG);
-        nearest.getPersistentData().putString(TOY_TAG, toy);
+        if (old != null) setToy(old, null);
+        setToy(nearest, toy);
         links.put(player.getUUID(), toy, nearest.getUUID());
         say(player, nearest.getName().getString() + " is now linked to your toy.");
         return 1;
@@ -267,7 +297,7 @@ final class Partners {
         String toy = links.lastToy(player.getUUID());
         if (toy == null || !links.has(player.getUUID(), toy)) return say(player, "Your last scanned toy has no partner here.");
         TamableAnimal old = find(player, toy);
-        if (old != null) old.getPersistentData().remove(TOY_TAG);
+        if (old != null) setToy(old, null);
         links.remove(player.getUUID(), toy);
         say(player, "Your toy is unlinked. The Digimon stays yours, and the next scan makes a new partner.");
         return 1;
